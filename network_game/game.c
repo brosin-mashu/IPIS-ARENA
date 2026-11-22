@@ -2,10 +2,21 @@
 #include <stdio.h>
 #include <ctype.h>
 #include <string.h>
+#include <stdlib.h>
+
 
 static int fail(char *error, int size, const char *message) {
     if (size > 0) snprintf(error, (size_t)size, "%s", message);
     return 0;
+}
+
+static void shuffle_deck(int *deck, int count){
+for (int i = count - 1; i > 0; i--){
+	int j = rand() % (i + 1);
+	int tmp = deck[i];
+	deck[i] = deck[j];
+	deck[j] = tmp; 
+   }
 }
 
 const char *card_name(int card) {
@@ -34,6 +45,7 @@ static int draw_card(Player *player) {
             player->deck[i] = player->discard[i];
         player->deck_count = player->discard_count;
         player->discard_count = 0;
+	shuffle_deck(player->deck, player->deck_count);
     }
     if (player->deck_count == 0) return EMPTY;
     card = player->deck[0];
@@ -60,9 +72,11 @@ void game_init(Game *game) {
         Player *player = &game->players[p];
         player->hp = START_HP;
         player->deck_count = DECK_SIZE;
-        for (i = 0; i < DECK_SIZE; i++)
+        for (i = 0; i < DECK_SIZE; i++){
             /* Ulti is obtained only by spending AP, never by drawing. */
             player->deck[i] = KAGAT + i % NORMAL_CARD_TYPES;
+	}
+	shuffle_deck(player->deck, player->deck_count);
         refill_hand(player);
     }
 }

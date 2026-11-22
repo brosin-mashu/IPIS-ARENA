@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 /* The server owns hands, AP, drafts and the planning deadline. */
 static int player_message(Socket peer, int p, const char *text) {
@@ -175,6 +176,7 @@ int main(int argc, char *argv[]) {
     if (keyboard_start() < 0) goto cancelled;
     if (net_send(peer, "IPIS-DEMO 2\n") < 0) goto cancelled;
     puts("Player 2 connected.");
+    srand((unsigned int)time(NULL));
     game_init(&game);
     while (game.outcome == ONGOING && (rounds == 0 || game.round <= rounds)) {
         Planning drafts[2] = {{{{0, 0, 0}}, 0, 0}, {{{0, 0, 0}}, 0, 0}};
