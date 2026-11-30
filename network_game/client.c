@@ -77,6 +77,103 @@ static const char *card_desc(const char *name) {
     return "";
 }
 
+static const char *const *card_sprite(const char *name, int is_p2, int is_ko) {
+    static const char *const IDLE_P1[4] = {
+        "          \\  /   ",
+        "    _..---(oo)   ",
+        " .-'  _  _ |||   ",
+        "'~-._/| /| /|\\   "
+    };
+    static const char *const IDLE_P2[4] = {
+        "   \\  /          ",
+        "   (oo)---.._    ",
+        "   ||| _  _  '-. ",
+        "   /|\\ |\\ |\\_.-~'"
+    };
+    static const char *const KAGAT_P1[4] = {
+        "          \\  /   ",
+        "    _..---(><)=< ",
+        " .-'  _  _ |||  ^",
+        "'~-._/|  \\ |\\ \\   "
+    };
+    static const char *const KAGAT_P2[4] = {
+        "   \\  /          ",
+        " >=(><)---.._    ",
+        "^  ||| _  _  '-. ",
+        "   / /| /  |\\_.-~'"
+    };
+    static const char *const LAYOG_P1[4] = {
+        "     .-.   \\  /  ",
+        "    /   \\--(><)=<",
+        "   '---' _ |||  ^",
+        "       /|  \\ |\\ \\"
+    };
+    static const char *const LAYOG_P2[4] = {
+        "  \\  /   .-.     ",
+        ">=(><)--/   \\    ",
+        "^  ||| _ '---'   ",
+        "/ /| /  |\\       "
+    };
+    static const char *const SAGANG_P1[4] = {
+        "       \\ /  .--. ",
+        "   _..-(oo) |==| ",
+        ".-'  _  _ | |==| ",
+        "'~-./|/|/|/ '--' "
+    };
+    static const char *const SAGANG_P2[4] = {
+        " .--.  \\ /       ",
+        " |==| (oo)-.._   ",
+        " |==| | _  _  '-.",
+        " '--' \\|\\|\\|\\.-~'"
+    };
+    static const char *const DULAG_P1[4] = {
+        "  <<    \\  /     ",
+        " << _..-(oo)--==O",
+        "  .-' _ |||  /   ",
+        " '~-./|  |\\      "
+    };
+    static const char *const DULAG_P2[4] = {
+        "     \\  /    >>  ",
+        "O==--(oo)-.._ >> ",
+        "   \\  ||| _ '-.  ",
+        "      /|  |\\.-~' "
+    };
+    static const char *const ULTI_P1[4] = {
+        "        * \\  / * ",
+        "   ~_..---(@@)==<",
+        "~.-'  #  # |||  ^",
+        "'~-._/|  \\ |\\ \\ *"
+    };
+    static const char *const ULTI_P2[4] = {
+        " * \\  / *        ",
+        ">==(@@)---.._~   ",
+        "^  ||| #  #  '-.~",
+        "* / /| /  |\\_.-~'"
+    };
+    static const char *const KO_P1[4] = {
+        "    /| /| /|     ",
+        " .-'  _  _  '-.  ",
+        "'~-._(xx)---.._  ",
+        "     /  \\        "
+    };
+    static const char *const KO_P2[4] = {
+        "     |\\ |\\ |\\    ",
+        "  .-'  _  _  '-. ",
+        "  _..---(xx)_.-~'",
+        "        /  \\     "
+    };
+
+    if (is_ko) return is_p2 ? KO_P2 : KO_P1;
+    if (name) {
+        if (strstr(name, "Ulti") || strstr(name, "ulti"))     return is_p2 ? ULTI_P2   : ULTI_P1;
+        if (strstr(name, "Layog") || strstr(name, "layog"))   return is_p2 ? LAYOG_P2  : LAYOG_P1;
+        if (strstr(name, "Kagat") || strstr(name, "kagat"))   return is_p2 ? KAGAT_P2  : KAGAT_P1;
+        if (strstr(name, "Sagang") || strstr(name, "sagang")) return is_p2 ? SAGANG_P2 : SAGANG_P1;
+        if (strstr(name, "Dulag") || strstr(name, "dulag"))   return is_p2 ? DULAG_P2  : DULAG_P1;
+    }
+    return is_p2 ? IDLE_P2 : IDLE_P1;
+}
+
 static void format_slot_outcome(const SlotResult *sr, char *out, size_t out_sz, const char **color) {
     int p1_sagang = (strstr(sr->p1_card, "Sagang") || strstr(sr->p1_card, "sagang"));
     int p2_sagang = (strstr(sr->p2_card, "Sagang") || strstr(sr->p2_card, "sagang"));
@@ -141,8 +238,39 @@ static void print_stat_footer_row(const char *label, int hp_before, int hp_after
 }
 
 static void draw_result_box(const UiState *ui) {
+    const char *p1_move = "Idle";
+    const char *p2_move = "Idle";
+    for (int i = 0; i < ui->result_slot_count; i++) {
+        const SlotResult *sr = &ui->result_slots[i];
+        if (sr->p1_card[0] && strcmp(sr->p1_card, "Skip") != 0 && strcmp(sr->p1_card, "Pass") != 0)
+            p1_move = sr->p1_card;
+        if (sr->p2_card[0] && strcmp(sr->p2_card, "Skip") != 0 && strcmp(sr->p2_card, "Pass") != 0)
+            p2_move = sr->p2_card;
+    }
+
+    int p1_ko = (ui->res_hp_after[0] <= 0);
+    int p2_ko = (ui->res_hp_after[1] <= 0);
+    const char *p1_label = p1_ko ? "KO!" : p1_move;
+    const char *p2_label = p2_ko ? "KO!" : p2_move;
+    const char *p1_c = p1_ko ? RED : (strcmp(p1_move, "Idle") == 0 ? DIM : card_color(p1_move));
+    const char *p2_c = p2_ko ? RED : (strcmp(p2_move, "Idle") == 0 ? DIM : card_color(p2_move));
+    const char *const *p1_art = card_sprite(p1_move, 0, p1_ko);
+    const char *const *p2_art = card_sprite(p2_move, 1, p2_ko);
+
     printf("+====================================================================================+\n");
     printf("| ROUND %-2d RESULTS                                                                   |\n", ui->round);
+    printf("+------------------------------------------------------------------------------------+\n");
+    printf("|            P1 [%s%-17.17s%s]                P2 [%s%-17.17s%s]            |\n",
+           p1_c, p1_label, RESET, p2_c, p2_label, RESET);
+    for (int row = 0; row < 4; row++) {
+        if (row == 1) {
+            printf("|              %s%-17s%s         " BOLD YELLOW "VS" RESET "          %s%-17s%s               |\n",
+                   p1_c, p1_art[row], RESET, p2_c, p2_art[row], RESET);
+        } else {
+            printf("|              %s%-17s%s                     %s%-17s%s               |\n",
+                   p1_c, p1_art[row], RESET, p2_c, p2_art[row], RESET);
+        }
+    }
     printf("+------------------------------------------------------------------------------------+\n");
     for (int i = 0; i < ui->result_slot_count; i++) {
         const SlotResult *sr = &ui->result_slots[i];
