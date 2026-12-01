@@ -14,7 +14,7 @@ const char *card_name(int card) {
         case LAYOG_KAGAT: return "Layog+Kagat";
         case SAGANG: return "Sagang";
         case DULAG_SAPAK: return "Dulag sabay sapak";
-        case ULTI_KAGAT: return "Ulti kagat";
+        case ULTI_KAGAT: return "Baygon";
         default: return "Unknown";
     }
 }

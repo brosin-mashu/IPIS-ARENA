@@ -8,10 +8,10 @@ endif
 
 all: server client
 
-server: server.c net.c net.h game.c game.h
+server: server.c net.c net.h game.c game.h combat_animation.h
 	$(CC) $(CFLAGS) server.c net.c game.c -o server $(LDLIBS)
 
-client: client.c net.c net.h game.c game.h
+client: client.c net.c net.h game.c game.h combat_animation.h
 	$(CC) $(CFLAGS) client.c net.c game.c -o client $(LDLIBS)
 
 test_game: test_game.c game.c game.h

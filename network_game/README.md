@@ -42,15 +42,15 @@ At the limit both programs print `demo round done`, with no winner if both live.
 
 - 50 HP, five energy per round, and three combat slots.
 - Each player has 16 cards: four each of Kagat, Layog+Kagat, Sagang and Dulag.
-  Start with five in hand. Ulti is never drawn; it is available only through AP conversion.
+  Start with five in hand. Baygon is never drawn; it is available only through AP conversion.
 - Players plan one at a time. P1 starts odd rounds; P2 starts even rounds.
 - Plans remain hidden from the opponent until both are locked.
 - Matching slots resolve together. All committed slots resolve before KO checks.
 - Successful blocking or dodging earns one AP, capped at two. Idle defense earns none.
-- Spend two AP to convert one non-Ulti hand card to Ulti, once per round.
-- A converted card remains Ulti while held. After play, its original type is
+- Spend two AP to convert one non-Baygon hand card to Baygon, once per round.
+- A converted card remains Baygon while held. After play, its original type is
   discarded, so conversion does not permanently alter the deck.
-- Converted Ulti still costs two energy, deals five damage through defense,
+- Converted Baygon still costs two energy, deals five damage through defense,
   and uses a slot. There is no Molt/draw replacement ability in this version.
 - Unplayed cards stay. Refill to five after a continuing round. Empty decks
   recycle discards in order. Draw order is deterministic, without shuffling.
@@ -61,7 +61,7 @@ At the limit both programs print `demo round done`, with no winner if both live.
 | Layog+Kagat | 2 | 10 damage; blocked by Sagang or countered by Dulag |
 | Sagang | 1 | Blocks Kagat/Layog; does not deal damage |
 | Dulag sabay sapak | 1 | Dodges Layog and counters for 5; cannot dodge Kagat |
-| Ulti kagat | 2 | 5 damage through defense |
+| Baygon | 2 | 5 damage through defense |
 
 ## Controls and timer
 
@@ -100,7 +100,7 @@ The fixed draw order gives both players two Kagats initially; there is no shuffl
 2. P1 takes five counter damage; P2 earns two AP. HP is 45/50.
 3. P2 plans first in round 2. Press U then 1: their remaining Kagat converts.
 4. P2 enters 100 and Enter. P1 enters 100 and Enter (their first card is Sagang).
-5. The converted Ulti bypasses Sagang. HP is 40/50, and P2 spent their AP.
+5. The converted Baygon bypasses Sagang. HP is 40/50, and P2 spent their AP.
 6. To show timeout, select one card and wait without pressing Enter.
 
 

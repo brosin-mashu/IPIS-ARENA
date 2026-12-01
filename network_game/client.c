@@ -1,3 +1,8 @@
+#ifndef _WIN32
+#define _POSIX_C_SOURCE 200809L
+#endif
+
+#include <time.h>
 #include "net.h"
 #include "game.h"
 #include <stdio.h>
@@ -43,6 +48,8 @@ typedef struct {
     int in_result;
     SlotResult result_slots[3];
     int result_slot_count;
+    int winding_up;
+    int result_done;
     int res_hp_before[2], res_hp_after[2];
     int res_ap_before[2], res_ap_after[2];
 
@@ -55,7 +62,7 @@ typedef struct {
 } UiState;
 
 static const char *card_color(const char *name) {
-    if (strstr(name, "Ulti") || strstr(name, "ulti"))     return MAGENTA;
+    if (strstr(name, "Baygon"))     return MAGENTA;
     if (strstr(name, "Layog") || strstr(name, "layog"))   return YELLOW;
     if (strstr(name, "Kagat") || strstr(name, "kagat"))   return RED;
     if (strstr(name, "Sagang") || strstr(name, "sagang")) return CYAN;
@@ -64,7 +71,7 @@ static const char *card_color(const char *name) {
 }
 
 static const char *card_desc(const char *name) {
-    if (strstr(name, "Ulti") || strstr(name, "ulti"))
+    if (strstr(name, "Baygon"))
         return "5 damage through defense";
     if (strstr(name, "Layog") || strstr(name, "layog"))
         return "10 damage; blocked by Sagang or countered by Dulag";
@@ -165,7 +172,7 @@ static const char *const *card_sprite(const char *name, int is_p2, int is_ko) {
 
     if (is_ko) return is_p2 ? KO_P2 : KO_P1;
     if (name) {
-        if (strstr(name, "Ulti") || strstr(name, "ulti"))     return is_p2 ? ULTI_P2   : ULTI_P1;
+        if (strstr(name, "Baygon"))     return is_p2 ? ULTI_P2   : ULTI_P1;
         if (strstr(name, "Layog") || strstr(name, "layog"))   return is_p2 ? LAYOG_P2  : LAYOG_P1;
         if (strstr(name, "Kagat") || strstr(name, "kagat"))   return is_p2 ? KAGAT_P2  : KAGAT_P1;
         if (strstr(name, "Sagang") || strstr(name, "sagang")) return is_p2 ? SAGANG_P2 : SAGANG_P1;
@@ -179,13 +186,14 @@ static void format_slot_outcome(const SlotResult *sr, char *out, size_t out_sz, 
     int p2_sagang = (strstr(sr->p2_card, "Sagang") || strstr(sr->p2_card, "sagang"));
     int p1_dulag  = (strstr(sr->p1_card, "Dulag")  || strstr(sr->p1_card, "dulag"));
     int p2_dulag  = (strstr(sr->p2_card, "Dulag")  || strstr(sr->p2_card, "dulag"));
-    int p1_ulti   = (strstr(sr->p1_card, "Ulti")   || strstr(sr->p1_card, "ulti"));
-    int p2_ulti   = (strstr(sr->p2_card, "Ulti")   || strstr(sr->p2_card, "ulti"));
+    int p1_baygon = strcmp(sr->p1_card, "Baygon") == 0;
+    int p2_baygon = strcmp(sr->p2_card, "Baygon") == 0;
     int p1_layog  = (strstr(sr->p1_card, "Layog")  || strstr(sr->p1_card, "layog"));
     int p2_layog  = (strstr(sr->p2_card, "Layog")  || strstr(sr->p2_card, "layog"));
 
     if (sr->p1_dmg == 0 && sr->p2_dmg == 0) {
-        if ((p1_sagang && !p2_sagang) || (p2_sagang && !p1_sagang)) {
+        if ((p1_sagang && strstr(sr->p2_card, "Kagat")) ||
+            (p2_sagang && strstr(sr->p1_card, "Kagat"))) {
             snprintf(out, out_sz, "Blocked! (0)");
             *color = CYAN;
         } else {
@@ -200,16 +208,16 @@ static void format_slot_outcome(const SlotResult *sr, char *out, size_t out_sz, 
         *color = YELLOW;
     } else if (sr->p1_dmg > 0) {
         if (p2_dulag && p1_layog)
-            snprintf(out, out_sz, "Counter! P1 -%d HP", sr->p1_dmg);
-        else if (p2_ulti && (p1_sagang || p1_dulag))
+            snprintf(out, out_sz, "Dodge! P1 -%d HP", sr->p1_dmg);
+        else if (p2_baygon && (p1_sagang || p1_dulag))
             snprintf(out, out_sz, "Pierced! P1 -%d HP", sr->p1_dmg);
         else
             snprintf(out, out_sz, "Hit! P1 -%d HP", sr->p1_dmg);
         *color = RED;
     } else {
         if (p1_dulag && p2_layog)
-            snprintf(out, out_sz, "Counter! P2 -%d HP", sr->p2_dmg);
-        else if (p1_ulti && (p2_sagang || p2_dulag))
+            snprintf(out, out_sz, "Dodge! P2 -%d HP", sr->p2_dmg);
+        else if (p1_baygon && (p2_sagang || p2_dulag))
             snprintf(out, out_sz, "Pierced! P2 -%d HP", sr->p2_dmg);
         else
             snprintf(out, out_sz, "Hit! P2 -%d HP", sr->p2_dmg);
@@ -229,7 +237,7 @@ static void print_stat_footer_row(const char *label, int hp_before, int hp_after
         snprintf(hp_str, sizeof(hp_str), "%s HP: %2d -> %2d (0)", label, hp_before, hp_after);
 
     if (ap_after >= 2) {
-        printf("| %-24s | AP: %d -> %d  " BOLD MAGENTA "[ULTI READY!]" RESET "                               |\n",
+        printf("| %-24s | AP: %d -> %d  " BOLD MAGENTA "[BAYGON READY!]" RESET "                               |\n",
                hp_str, ap_before, ap_after);
     } else {
         printf("| %-24s | AP: %d -> %d                                              |\n",
@@ -237,59 +245,7 @@ static void print_stat_footer_row(const char *label, int hp_before, int hp_after
     }
 }
 
-static void draw_result_box(const UiState *ui) {
-    const char *p1_move = "Idle";
-    const char *p2_move = "Idle";
-    for (int i = 0; i < ui->result_slot_count; i++) {
-        const SlotResult *sr = &ui->result_slots[i];
-        if (sr->p1_card[0] && strcmp(sr->p1_card, "Skip") != 0 && strcmp(sr->p1_card, "Pass") != 0)
-            p1_move = sr->p1_card;
-        if (sr->p2_card[0] && strcmp(sr->p2_card, "Skip") != 0 && strcmp(sr->p2_card, "Pass") != 0)
-            p2_move = sr->p2_card;
-    }
-
-    int p1_ko = (ui->res_hp_after[0] <= 0);
-    int p2_ko = (ui->res_hp_after[1] <= 0);
-    const char *p1_label = p1_ko ? "KO!" : p1_move;
-    const char *p2_label = p2_ko ? "KO!" : p2_move;
-    const char *p1_c = p1_ko ? RED : (strcmp(p1_move, "Idle") == 0 ? DIM : card_color(p1_move));
-    const char *p2_c = p2_ko ? RED : (strcmp(p2_move, "Idle") == 0 ? DIM : card_color(p2_move));
-    const char *const *p1_art = card_sprite(p1_move, 0, p1_ko);
-    const char *const *p2_art = card_sprite(p2_move, 1, p2_ko);
-
-    printf("+====================================================================================+\n");
-    printf("| ROUND %-2d RESULTS                                                                   |\n", ui->round);
-    printf("+------------------------------------------------------------------------------------+\n");
-    printf("|            P1 [%s%-17.17s%s]                P2 [%s%-17.17s%s]            |\n",
-           p1_c, p1_label, RESET, p2_c, p2_label, RESET);
-    for (int row = 0; row < 4; row++) {
-        if (row == 1) {
-            printf("|              %s%-17s%s         " BOLD YELLOW "VS" RESET "          %s%-17s%s               |\n",
-                   p1_c, p1_art[row], RESET, p2_c, p2_art[row], RESET);
-        } else {
-            printf("|              %s%-17s%s                     %s%-17s%s               |\n",
-                   p1_c, p1_art[row], RESET, p2_c, p2_art[row], RESET);
-        }
-    }
-    printf("+------------------------------------------------------------------------------------+\n");
-    for (int i = 0; i < ui->result_slot_count; i++) {
-        const SlotResult *sr = &ui->result_slots[i];
-        char outcome[32];
-        const char *out_c = RESET;
-        format_slot_outcome(sr, outcome, sizeof(outcome), &out_c);
-        printf("| Slot %d | P1: %s%-17s%s vs  P2: %s%-17s%s  -> %s%-19s%s   |\n",
-               i + 1,
-               card_color(sr->p1_card), sr->p1_card, RESET,
-               card_color(sr->p2_card), sr->p2_card, RESET,
-               out_c, outcome, RESET);
-    }
-    printf("+------------------------------------------------------------------------------------+\n");
-    print_stat_footer_row("P1", ui->res_hp_before[0], ui->res_hp_after[0],
-                          ui->res_ap_before[0], ui->res_ap_after[0]);
-    print_stat_footer_row("P2", ui->res_hp_before[1], ui->res_hp_after[1],
-                          ui->res_ap_before[1], ui->res_ap_after[1]);
-    printf("+====================================================================================+\n");
-}
+#include "combat_animation.h"
 
 static void print_hp_bar(int hp, int max_hp) {
     int filled = (hp * 10) / max_hp;
@@ -309,8 +265,8 @@ static void print_seconds(int seconds) {
 }
 
 static void draw_ui(const UiState *ui) {
-    printf(CLR);
     if (ui->in_result) {
+        printf("\033[H");
         draw_result_box(ui);
         if (ui->game_over) {
             printf("\n " BOLD GREEN "%s" RESET "\n", ui->ending);
@@ -319,10 +275,12 @@ static void draw_ui(const UiState *ui) {
         if (ui->notice[0]) {
             printf("\n %s> %s%s\n", YELLOW, ui->notice, RESET);
         }
+        printf("\033[J");
         fflush(stdout);
         return;
     }
 
+    printf(CLR);
     printf("======================================================================================\n");
     if (ui->round == 0) {
         printf(" IPIS ARENA  |  Connected as Player 2\n");
@@ -383,7 +341,7 @@ static void draw_ui(const UiState *ui) {
             printf(" " GREEN "Plan locked! Waiting for round resolution..." RESET "\n");
         } else {
             printf(" [1-5] Pick   [0] Skip   [Bksp] Undo   [Enter] Lock\n");
-            printf(" [U + 1-5] Ulti %s(2 AP)%s   [Q] Quit\n",
+            printf(" [U + 1-5] Baygon %s(2 AP)%s   [Q] Quit\n",
                    ui->ap >= 2 ? BOLD MAGENTA : DIM, RESET);
         }
         printf("--------------------------------------------------------------------------------------\n");
@@ -500,16 +458,23 @@ static void handle_info_line(UiState *ui, const char *msg) {
         ui->round = r;
         ui->in_result = 1;
         ui->result_slot_count = 0;
+        ui->result_done = 0;
+        ui->res_hp_before[0] = ui->p1_hp;
+        ui->res_hp_before[1] = ui->p2_hp;
         ui->last_result_count = 0;
         ui->notice[0] = '\0';
     }
     // 6. Result lines ("Slot 1: ...", "HP: ...", "AP: ...")
     else if (ui->in_result && !strncmp(msg, "Slot ", 5)) {
+        int previous_count = ui->result_slot_count;
         parse_slot_result_line(ui, msg);
+        if (ui->result_slot_count == previous_count) return;
+        animate_slot(ui, draw_ui);
         if (ui->last_result_count < 6) {
             snprintf(ui->last_result[ui->last_result_count++], sizeof(ui->last_result[0]),
                      "%.*s", (int)sizeof(ui->last_result[0]) - 1, msg);
         }
+        return;
     }
     else if (ui->in_result && sscanf(msg, "HP: P1 %d -> %d | P2 %d -> %d", &b1, &a1, &b2, &a2) == 4) {
         ui->res_hp_before[0] = b1;
@@ -524,6 +489,7 @@ static void handle_info_line(UiState *ui, const char *msg) {
         }
     }
     else if (ui->in_result && sscanf(msg, "AP: P1 %d -> %d | P2 %d -> %d", &b1, &a1, &b2, &a2) == 4) {
+        ui->result_done = 1;
         ui->res_ap_before[0] = b1;
         ui->res_ap_after[0]  = a1;
         ui->res_ap_before[1] = b2;

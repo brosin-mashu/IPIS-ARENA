@@ -55,7 +55,7 @@ This local demo relies on that agreement for privacy.
 * Layog+Kagat: 2 energy, 10 damage; blockable or dodgeable/counterable.
 * Sagang: 1 energy; blocks Kagat and Layog+Kagat.
 * Dulag sabay sapak: 1 energy; dodges Layog+Kagat and counters for 5 damage.
-* Ulti kagat: 2 energy; deals 5 damage through either defense.
+* Baygon: 2 energy; deals 5 damage through either defense.
 * A successful block/dodge grants 1 AP, capped at 2.
 * Molt spends 2 AP to discard one hand card and draw a replacement.
 * Played cards are discarded; hands refill to five after ongoing rounds.
@@ -70,7 +70,7 @@ professor-approved requirements:
 |Question|Current decision|
 |-|-|
 |The Dulag description calls its target "Wing Lunge"|Treat that as Layog+Kagat, the listed 10-damage attack.|
-|Exact predetermined deck order|Kagat, Layog+Kagat, Sagang, Dulag, Ulti; repeated three times.|
+|Exact predetermined deck order|Kagat, Layog+Kagat, Sagang, Dulag, Baygon; repeated three times.|
 |What happens when the draw deck runs out?|Recycle the discard pile in its existing order; never shuffle.|
 |When is Molt available?|Before committing a plan, at most once per player per round; no energy cost.|
 |What happens to later slots after lethal damage?|Resolve all committed slots, then apply round damage and judge the outcome together.|

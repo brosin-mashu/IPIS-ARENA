@@ -26,7 +26,7 @@ const char *card_name(int card) {
         case LAYOG_KAGAT: return "Layog+Kagat";
         case SAGANG: return "Sagang";
         case DULAG_SAPAK: return "Dulag sabay sapak";
-        case ULTI_KAGAT: return "Ulti kagat";
+        case ULTI_KAGAT: return "Baygon";
         default: return "Unknown";
     }
 }
@@ -73,7 +73,7 @@ void game_init(Game *game) {
         player->hp = START_HP;
         player->deck_count = DECK_SIZE;
         for (i = 0; i < DECK_SIZE; i++){
-            /* Ulti is obtained only by spending AP, never by drawing. */
+            /* Baygon is obtained only by spending AP, never by drawing. */
             player->deck[i] = KAGAT + i % NORMAL_CARD_TYPES;
 	}
 	shuffle_deck(player->deck, player->deck_count);
@@ -115,7 +115,7 @@ int game_convert(Game *game, int player_index, int hand_position,
     if (hand_position < 1 || hand_position > player->hand_count)
         return fail(error, error_size, "Choose an existing hand position.");
     if (player->hand[hand_position - 1] == ULTI_KAGAT)
-        return fail(error, error_size, "That card is already Ulti kagat.");
+        return fail(error, error_size, "That card is already Baygon.");
     player->hand[hand_position - 1] = ULTI_KAGAT;
     player->ap -= 2;
     player->converted_round = game->round;

@@ -19,7 +19,7 @@ static void show_rules(void) {
     puts("Layog+Kagat             2    10 damage; blockable and counterable.");
     puts("Sagang                  1    Blocks Kagat and Layog+Kagat.");
     puts("Dulag sabay sapak       1    Dodges Layog+Kagat; counters for 5.");
-    puts("Ulti kagat              2    5 damage through any defense.");
+    puts("Baygon              2    5 damage through any defense.");
     puts("\nSuccessful block/dodge: +1 AP (maximum 2).");
     puts("Molt: spend 2 AP before planning to replace one hand card.");
     puts("\nPLANNING");
@@ -245,7 +245,7 @@ static int guided_demo(void) {
     show_report(&game, &report, 1);
     puts("\nP2 now spends 2 AP on Molt, replacing hand position 1.");
     if (!game_molt(&game, 1, 1, error, sizeof(error))) return 1;
-    puts("Round 2: Ulti kagat bypasses Sagang; another pair of attacks trades damage.");
+    puts("Round 2: Baygon bypasses Sagang; another pair of attacks trades damage.");
     plans[0] = (Plan){{3, 5, 0}};
     plans[1] = (Plan){{5, 2, 0}};
     if (!game_resolve(&game, plans, &report, error, sizeof(error))) return 1;
