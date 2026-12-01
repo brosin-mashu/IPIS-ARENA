@@ -302,6 +302,12 @@ static void print_hp_bar(int hp, int max_hp) {
     printf("%s] %2d/%d", RESET, hp, max_hp);
 }
 
+/* The cursor stays immediately after the three-character timer field. */
+static void print_seconds(int seconds) {
+    printf("%s%2ds%s", seconds <= 5 ? RED : YELLOW, seconds, RESET);
+    fflush(stdout);
+}
+
 static void draw_ui(const UiState *ui) {
     printf(CLR);
     if (ui->in_result) {
@@ -326,8 +332,7 @@ static void draw_ui(const UiState *ui) {
         return;
     }
 
-    printf(" ROUND %-2d                                                      TIME LEFT: %s%2ds%s\n",
-           ui->round, ui->time_left <= 5 ? RED : YELLOW, ui->time_left, RESET);
+    printf(" ROUND %d\n", ui->round);
     printf("--------------------------------------------------------------------------------------\n");
     printf(" P1 (Opp): ");
     print_hp_bar(ui->p1_hp, 50);
@@ -394,7 +399,8 @@ static void draw_ui(const UiState *ui) {
             printf("  " DIM "%s" RESET "\n", ui->last_result[i]);
         }
     }
-    fflush(stdout);
+    printf(" TIME LEFT: ");
+    print_seconds(ui->time_left);
 }
 
 static void parse_slot_result_line(UiState *ui, const char *msg) {
@@ -485,6 +491,9 @@ static void handle_info_line(UiState *ui, const char *msg) {
     // 4. "25 seconds remaining."
     else if (sscanf(msg, "%d seconds remaining.", &sec) == 1) {
         ui->time_left = sec;
+        printf("\b\b\b");
+        print_seconds(sec);
+        return;
     }
     // 5. "Round 1 result"
     else if (sscanf(msg, "Round %d result", &r) == 1) {
@@ -578,7 +587,7 @@ int main(int argc, char *argv[]) {
         if (events & PEER_READY) {
             char ch;
             int complete;
-            if (net_byte(peer, &ch) <= 0) { puts("Server disconnected."); break; }
+            if (net_byte(peer, &ch) <= 0) { puts("\nServer disconnected."); break; }
             complete = line_add(&remote, ch);
             if (complete < 0) break;
             if (complete > 0) {

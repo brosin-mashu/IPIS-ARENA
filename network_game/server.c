@@ -329,6 +329,12 @@ static void print_hp_bar(int hp, int max_hp) {
     printf("%s] %2d/%d", RESET, hp, max_hp);
 }
 
+/* The cursor stays immediately after the three-character timer field. */
+static void print_seconds(int seconds) {
+    printf("%s%2ds%s", seconds <= 5 ? RED : YELLOW, seconds, RESET);
+    fflush(stdout);
+}
+
 static void draw_ui(const UiState *ui) {
     printf(CLR);
     if (ui->in_result) {
@@ -353,8 +359,7 @@ static void draw_ui(const UiState *ui) {
         return;
     }
 
-    printf(" ROUND %-2d                                                      TIME LEFT: %s%2ds%s\n",
-           ui->round, ui->time_left <= 5 ? RED : YELLOW, ui->time_left, RESET);
+    printf(" ROUND %d\n", ui->round);
     printf("--------------------------------------------------------------------------------------\n");
     printf(" P1 (You): ");
     print_hp_bar(ui->p1_hp, 50);
@@ -422,7 +427,8 @@ static void draw_ui(const UiState *ui) {
             printf("  " DIM "%s" RESET "\n", ui->last_result[i]);
         }
     }
-    fflush(stdout);
+    printf(" TIME LEFT: ");
+    print_seconds(ui->time_left);
 }
 
 static void sync_server_ui(UiState *ui, const Game *game, int active_p,
@@ -538,12 +544,11 @@ static int take_turn(Socket peer, Game *game, int p, Planning *draft,
         if (remaining != last_seconds) {
             last_seconds = remaining;
             if (remaining % 5 == 0 || remaining <= 5) {
-                sync_server_ui(ui, game, p, p1_draft, p1_locked, remaining, notice);
-                draw_ui(ui);
-                if (p == 1) {
-                    snprintf(text, sizeof(text), "%d seconds remaining.", remaining);
-                    if (player_message(peer, p, text) < 0) return -1;
-                }
+                ui->time_left = remaining;
+                printf("\b\b\b");
+                print_seconds(remaining);
+                snprintf(text, sizeof(text), "%d seconds remaining.", remaining);
+                if (net_info(peer, text) < 0) return -1;
             }
         }
         events = net_wait(peer, 1);
